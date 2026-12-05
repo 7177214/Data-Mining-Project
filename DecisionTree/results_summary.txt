@@ -1,0 +1,291 @@
+====================================================================
+資料集：Billboard 年終 Hot 100，2011-2020
+====================================================================
+總筆數            : 1000
+年份              : 2011 - 2020（每年 100 筆）
+label=1（rank 1-20）  : 200 筆
+label=0（rank 21-100）: 800 筆
+使用特徵（12 個）: danceability, energy, key, loudness, mode, speechiness, acousticness, instrumentalness, liveness, valence, tempo, duration
+特徵缺失值總數    : 0
+
+--------------------------------------------------------------------
+Stratified Random Split（year + label 共 20 層，每層各自 70:30，random_state=42）
+--------------------------------------------------------------------
+training data : 700 筆
+test data     : 300 筆
+
+分層檢查（rank 兩層）：
+層                train    test      原始
+rank 1-20          140      60     200
+rank 21-100        560     240     800
+合計               700     300    1000
+
+分層檢查（year × label 共 20 層）：
+year_label       train    test      原始
+2011_0              56      24      80
+2011_1              14       6      20
+2012_0              56      24      80
+2012_1              14       6      20
+2013_0              56      24      80
+2013_1              14       6      20
+2014_0              56      24      80
+2014_1              14       6      20
+2015_0              56      24      80
+2015_1              14       6      20
+2016_0              56      24      80
+2016_1              14       6      20
+2017_0              56      24      80
+2017_1              14       6      20
+2018_0              56      24      80
+2018_1              14       6      20
+2019_0              56      24      80
+2019_1              14       6      20
+2020_0              56      24      80
+2020_1              14       6      20
+
+--------------------------------------------------------------------
+5-fold Stratified Cross-Validation（training data 內，選 max_depth）
+--------------------------------------------------------------------
+ max_depth   CV accuracy    CV macro-F1   train acc
+         1        0.8000         0.4444      0.8043
+         2        0.7943         0.4668      0.8043
+         3        0.7871         0.4638      0.8057
+         4        0.7814         0.4729      0.8057
+         5        0.7800         0.4611      0.8157
+         6        0.7757         0.4704      0.8286
+         7        0.7700         0.4736      0.8400
+         8        0.7643         0.4662      0.8614
+         9        0.7371         0.4829      0.8729
+        10        0.7014         0.4764      0.8971
+
+選定 max_depth = 9（CV macro-F1 = 0.4829，CV accuracy = 0.7371）
+
+====================================================================
+最終模型（max_depth = 9）評估
+====================================================================
+training accuracy : 0.8729
+test accuracy     : 0.7700   <- 全部猜 0 的基準線 = 0.8000
+熱門歌曲 (label=1) precision : 0.3333
+熱門歌曲 (label=1) recall    : 0.1500
+熱門歌曲 (label=1) F1-score  : 0.2069
+macro F1          : 0.5362
+訓練/測試準確率差距 : +0.1029
+
+classification_report（test data）:
+                   precision    recall  f1-score   support
+
+不熱門 (rank 21-100)     0.8132    0.9250    0.8655       240
+   熱門 (rank 1-20)     0.3333    0.1500    0.2069        60
+
+         accuracy                         0.7700       300
+        macro avg     0.5733    0.5375    0.5362       300
+     weighted avg     0.7172    0.7700    0.7338       300
+
+Confusion matrix（列=實際, 欄=預測）:
+                            預測 0      預測 1
+實際 0 (不熱門)             222        18
+實際 1 (熱門)                 51         9
+
+Decision tree 規則（文字版）:
+|--- instrumentalness <= 0.248
+|   |--- valence <= 0.323
+|   |   |--- speechiness <= 0.025
+|   |   |   |--- class: 1
+|   |   |--- speechiness >  0.025
+|   |   |   |--- acousticness <= 0.853
+|   |   |   |   |--- tempo <= 84.526
+|   |   |   |   |   |--- liveness <= 0.111
+|   |   |   |   |   |   |--- key <= 9.000
+|   |   |   |   |   |   |   |--- danceability <= 0.528
+|   |   |   |   |   |   |   |   |--- loudness <= -6.895
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- loudness >  -6.895
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- danceability >  0.528
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- key >  9.000
+|   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- liveness >  0.111
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- tempo >  84.526
+|   |   |   |   |   |--- speechiness <= 0.392
+|   |   |   |   |   |   |--- loudness <= -3.183
+|   |   |   |   |   |   |   |--- tempo <= 158.885
+|   |   |   |   |   |   |   |   |--- loudness <= -7.092
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- loudness >  -7.092
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- tempo >  158.885
+|   |   |   |   |   |   |   |   |--- tempo <= 159.824
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- tempo >  159.824
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- loudness >  -3.183
+|   |   |   |   |   |   |   |--- valence <= 0.253
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- valence >  0.253
+|   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- speechiness >  0.392
+|   |   |   |   |   |   |--- speechiness <= 0.447
+|   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |--- speechiness >  0.447
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |--- acousticness >  0.853
+|   |   |   |   |--- valence <= 0.161
+|   |   |   |   |   |--- class: 1
+|   |   |   |   |--- valence >  0.161
+|   |   |   |   |   |--- class: 0
+|   |--- valence >  0.323
+|   |   |--- tempo <= 130.024
+|   |   |   |--- danceability <= 0.836
+|   |   |   |   |--- danceability <= 0.738
+|   |   |   |   |   |--- speechiness <= 0.030
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- speechiness >  0.030
+|   |   |   |   |   |   |--- energy <= 0.467
+|   |   |   |   |   |   |   |--- loudness <= -10.483
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- loudness >  -10.483
+|   |   |   |   |   |   |   |   |--- valence <= 0.407
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- valence >  0.407
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- energy >  0.467
+|   |   |   |   |   |   |   |--- danceability <= 0.561
+|   |   |   |   |   |   |   |   |--- energy <= 0.583
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- energy >  0.583
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- danceability >  0.561
+|   |   |   |   |   |   |   |   |--- acousticness <= 0.286
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- acousticness >  0.286
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- danceability >  0.738
+|   |   |   |   |   |--- instrumentalness <= 0.000
+|   |   |   |   |   |   |--- danceability <= 0.788
+|   |   |   |   |   |   |   |--- energy <= 0.531
+|   |   |   |   |   |   |   |   |--- instrumentalness <= 0.000
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- instrumentalness >  0.000
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- energy >  0.531
+|   |   |   |   |   |   |   |   |--- energy <= 0.636
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- energy >  0.636
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- danceability >  0.788
+|   |   |   |   |   |   |   |--- valence <= 0.392
+|   |   |   |   |   |   |   |   |--- valence <= 0.348
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- valence >  0.348
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |--- valence >  0.392
+|   |   |   |   |   |   |   |   |--- acousticness <= 0.494
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- acousticness >  0.494
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- instrumentalness >  0.000
+|   |   |   |   |   |   |--- liveness <= 0.083
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- liveness >  0.083
+|   |   |   |   |   |   |   |--- class: 1
+|   |   |   |--- danceability >  0.836
+|   |   |   |   |--- liveness <= 0.634
+|   |   |   |   |   |--- speechiness <= 0.042
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- speechiness >  0.042
+|   |   |   |   |   |   |--- tempo <= 86.489
+|   |   |   |   |   |   |   |--- loudness <= -7.296
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- loudness >  -7.296
+|   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |--- tempo >  86.489
+|   |   |   |   |   |   |   |--- acousticness <= 0.562
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- acousticness >  0.562
+|   |   |   |   |   |   |   |   |--- instrumentalness <= 0.001
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- instrumentalness >  0.001
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- liveness >  0.634
+|   |   |   |   |   |--- class: 1
+|   |   |--- tempo >  130.024
+|   |   |   |--- valence <= 0.832
+|   |   |   |   |--- acousticness <= 0.000
+|   |   |   |   |   |--- class: 1
+|   |   |   |   |--- acousticness >  0.000
+|   |   |   |   |   |--- speechiness <= 0.471
+|   |   |   |   |   |   |--- valence <= 0.354
+|   |   |   |   |   |   |   |--- energy <= 0.720
+|   |   |   |   |   |   |   |   |--- speechiness <= 0.110
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- speechiness >  0.110
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |--- energy >  0.720
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- valence >  0.354
+|   |   |   |   |   |   |   |--- danceability <= 0.385
+|   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |--- danceability >  0.385
+|   |   |   |   |   |   |   |   |--- speechiness <= 0.100
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- speechiness >  0.100
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- speechiness >  0.471
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |--- valence >  0.832
+|   |   |   |   |--- tempo <= 148.988
+|   |   |   |   |   |--- loudness <= -5.313
+|   |   |   |   |   |   |--- valence <= 0.956
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- valence >  0.956
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- loudness >  -5.313
+|   |   |   |   |   |   |--- acousticness <= 0.007
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- acousticness >  0.007
+|   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- tempo >  148.988
+|   |   |   |   |   |--- speechiness <= 0.133
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- speechiness >  0.133
+|   |   |   |   |   |   |--- tempo <= 160.017
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- tempo >  160.017
+|   |   |   |   |   |   |   |--- class: 1
+|--- instrumentalness >  0.248
+|   |--- class: 1
+
+
+Feature importance：
+  valence           0.2116
+  danceability      0.1370
+  speechiness       0.1325
+  tempo             0.1168
+  instrumentalness  0.0984
+  energy            0.0946
+  acousticness      0.0938
+  loudness          0.0539
+  liveness          0.0458
+  key               0.0155
+  mode              0.0000
+  duration          0.0000
+
+樹實際使用到的特徵（10 個）: valence, danceability, speechiness, tempo, instrumentalness, energy, acousticness, loudness, liveness, key
+
+圖檔已輸出：
+  figures\confusion_matrix.png
+  figures\decision_tree.png
+  figures\depth_vs_score.png
+  figures\feature_importance.png
+  figures\perm_importance_bootstrap.png
+  figures\perm_importance_macrof1.png
+  figures\trainbal_confusion_matrix.png
+  figures\trainbal_decision_tree.png
+  figures\trainbal_feature_importance.png
+
+====================================================================
+備註：同一首歌可能連續兩年上榜（95 組 Spotify id 重複，特徵完全相同），
+其中 42 組跨越 rank 20 這條線，標籤相反，構成標籤雜訊，會限制模型可達的準確率。
+====================================================================
