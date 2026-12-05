@@ -43,7 +43,7 @@ from sklearn.metrics import (  # noqa: E402
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 HERE = Path(__file__).resolve().parent
-DATA = HERE.parent / "Billboard-Year-End-Top-Songs" / "spotify_complete.csv"
+DATA = HERE/ "dataset" / "spotify_complete.csv"
 FIG = HERE / "figures"
 FIG.mkdir(exist_ok=True)
 REPORT = HERE / "results_summary.txt"

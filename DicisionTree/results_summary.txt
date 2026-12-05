@@ -279,6 +279,13 @@ Feature importance：
   figures\decision_tree.png
   figures\depth_vs_score.png
   figures\feature_importance.png
+  figures\perm_importance_bootstrap.png
+  figures\perm_importance_macrof1.png
+  figures\trainbal_confusion_matrix.png
+  figures\trainbal_decision_tree.png
+  figures\trainbal_depth_and_threshold.png
+  figures\trainbal_feature_importance.png
+  figures\trainbal_roc_pr.png
 
 ====================================================================
 備註：同一首歌可能連續兩年上榜（95 組 Spotify id 重複，特徵完全相同），

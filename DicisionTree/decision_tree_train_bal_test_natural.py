@@ -64,8 +64,7 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 HERE = Path(__file__).resolve().parent
 _DATA_CANDIDATES = [
-    HERE.parent / "Billboard-Year-End-Top-Songs" / "spotify_complete.csv",
-    HERE.parents[2] / "Billboard-Year-End-Top-Songs" / "spotify_complete.csv",
+    HERE/ "dataset" / "spotify_complete.csv"
 ]
 DATA = next((p for p in _DATA_CANDIDATES if p.exists()), _DATA_CANDIDATES[0])
 FIG = HERE / "figures"
