@@ -1,5 +1,5 @@
 ==========================================================================
-Decision Tree：training 50/50、test 保持原始 1:4（Billboard 2011-2020）
+Decision Tree 實驗二：原比例訓練、類別加權及下採樣（Billboard 2011-2020）
 ==========================================================================
 總筆數            : 1000
 label=1（rank 1-20）  : 200 筆
@@ -9,7 +9,8 @@ label=0（rank 21-100）: 800 筆
 --------------------------------------------------------------------------
 資料切分
 --------------------------------------------------------------------------
-training data（已平衡）: 200 筆（熱門 100 / 不熱門 100）= 50:50
+A、B 組 training data：500 筆（熱門 100 / 不熱門 400）
+C 組 training data（下採樣）: 200 筆（熱門 100 / 不熱門 100）= 50:50
 test data（原始比例）  : 500 筆（熱門 100 / 不熱門 400）= 1:4
   全部猜 0 的 accuracy 基準線: 0.8000
 
@@ -36,9 +37,406 @@ year_label          筆數
 2020_0              10
 2020_1              10
 
+==========================================================================
+(A) 原比例訓練（訓練 500 筆，class_weight=None）
+==========================================================================
+5-fold Stratified CV 選 max_depth
+ max_depth   CV accuracy    CV macro-F1   train acc
+         1        0.7900         0.4413      0.8040
+         2        0.7880         0.4407      0.8080
+         3        0.7820         0.4467      0.8160
+         4        0.7820         0.4641      0.8180
+         5        0.7720         0.4527      0.8200
+         6        0.7800         0.4848      0.8260
+         7        0.7500         0.4691      0.8340
+         8        0.7040         0.4475      0.8480
+         9        0.7180         0.4538      0.8640
+        10        0.6860         0.4493      0.8760
+選定 max_depth = 6（CV macro-F1 = 0.4848，CV accuracy = 0.7800）
 --------------------------------------------------------------------------
-步驟 1：5-fold Stratified CV（balanced training data 200 筆內）選 max_depth
+test data（原始 1:4，n=500，熱門 100）
 --------------------------------------------------------------------------
+accuracy          : 0.7600
+  全部猜 0 的基準線: 0.8000
+balanced accuracy : 0.4825
+熱門 (label=1) precision : 0.0833
+熱門 (label=1) recall    : 0.0200
+熱門 (label=1) F1-score  : 0.0323
+macro F1          : 0.4476
+
+classification_report：
+                   precision    recall  f1-score   support
+
+不熱門 (rank 21-100)     0.7941    0.9450    0.8630       400
+   熱門 (rank 1-20)     0.0833    0.0200    0.0323       100
+
+         accuracy                         0.7600       500
+        macro avg     0.4387    0.4825    0.4476       500
+     weighted avg     0.6520    0.7600    0.6969       500
+
+Confusion matrix（列=實際, 欄=預測）:
+                            預測 0      預測 1
+實際 0 (不熱門)             378        22
+實際 1 (熱門)                 98         2
+
+訓練集 accuracy：0.8260
+訓練/測試 accuracy 差距：+0.0660
+
+Decision tree 規則：
+|--- acousticness <= 0.773
+|   |--- valence <= 0.226
+|   |   |--- speechiness <= 0.025
+|   |   |   |--- class: 1
+|   |   |--- speechiness >  0.025
+|   |   |   |--- instrumentalness <= 0.363
+|   |   |   |   |--- duration <= 173.035
+|   |   |   |   |   |--- danceability <= 0.635
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- danceability >  0.635
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- duration >  173.035
+|   |   |   |   |   |--- class: 0
+|   |   |   |--- instrumentalness >  0.363
+|   |   |   |   |--- class: 1
+|   |--- valence >  0.226
+|   |   |--- energy <= 0.328
+|   |   |   |--- class: 1
+|   |   |--- energy >  0.328
+|   |   |   |--- loudness <= -7.523
+|   |   |   |   |--- speechiness <= 0.428
+|   |   |   |   |   |--- class: 0
+|   |   |   |   |--- speechiness >  0.428
+|   |   |   |   |   |--- class: 1
+|   |   |   |--- loudness >  -7.523
+|   |   |   |   |--- tempo <= 130.024
+|   |   |   |   |   |--- loudness <= -7.266
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- loudness >  -7.266
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- tempo >  130.024
+|   |   |   |   |   |--- duration <= 203.947
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- duration >  203.947
+|   |   |   |   |   |   |--- class: 0
+|--- acousticness >  0.773
+|   |--- energy <= 0.309
+|   |   |--- danceability <= 0.477
+|   |   |   |--- class: 1
+|   |   |--- danceability >  0.477
+|   |   |   |--- class: 0
+|   |--- energy >  0.309
+|   |   |--- class: 1
+
+Feature importance：
+  loudness          0.2261
+  energy            0.1617
+  speechiness       0.1283
+  tempo             0.1016
+  acousticness      0.0998
+  duration          0.0781
+  valence           0.0780
+  instrumentalness  0.0642
+  danceability      0.0623
+  key               0.0000
+  mode              0.0000
+  liveness          0.0000
+樹實際使用到的特徵（9 個）：loudness, energy, speechiness, tempo, acousticness, duration, valence, instrumentalness, danceability
+
+圖檔已輸出：
+  figures\trainbal_a_decision_tree.png
+  figures\trainbal_a_confusion_matrix.png
+  figures\trainbal_a_feature_importance.png
+  figures\trainbal_a_depth_vs_score.png
+
+==========================================================================
+(B) 類別加權（訓練 500 筆，class_weight='balanced'）
+==========================================================================
+5-fold Stratified CV 選 max_depth
+ max_depth   CV accuracy    CV macro-F1   train acc
+         1        0.2660         0.2554      0.4400
+         2        0.3280         0.3205      0.5260
+         3        0.4080         0.3911      0.5360
+         4        0.4760         0.4416      0.7500
+         5        0.4640         0.4284      0.7140
+         6        0.4880         0.4450      0.7180
+         7        0.5120         0.4532      0.7980
+         8        0.5580         0.4761      0.8620
+         9        0.5620         0.4668      0.8800
+        10        0.6000         0.4889      0.9260
+選定 max_depth = 10（CV macro-F1 = 0.4889，CV accuracy = 0.6000）
+--------------------------------------------------------------------------
+test data（原始 1:4，n=500，熱門 100）
+--------------------------------------------------------------------------
+accuracy          : 0.6660
+  全部猜 0 的基準線: 0.8000
+balanced accuracy : 0.5062
+熱門 (label=1) precision : 0.2087
+熱門 (label=1) recall    : 0.2400
+熱門 (label=1) F1-score  : 0.2233
+macro F1          : 0.5053
+
+classification_report：
+                   precision    recall  f1-score   support
+
+不熱門 (rank 21-100)     0.8026    0.7725    0.7873       400
+   熱門 (rank 1-20)     0.2087    0.2400    0.2233       100
+
+         accuracy                         0.6660       500
+        macro avg     0.5056    0.5062    0.5053       500
+     weighted avg     0.6838    0.6660    0.6745       500
+
+Confusion matrix（列=實際, 欄=預測）:
+                            預測 0      預測 1
+實際 0 (不熱門)             309        91
+實際 1 (熱門)                 76        24
+
+訓練集 accuracy：0.9260
+訓練/測試 accuracy 差距：+0.2600
+
+Decision tree 規則：
+|--- tempo <= 130.024
+|   |--- danceability <= 0.796
+|   |   |--- danceability <= 0.748
+|   |   |   |--- speechiness <= 0.058
+|   |   |   |   |--- acousticness <= 0.078
+|   |   |   |   |   |--- tempo <= 120.012
+|   |   |   |   |   |   |--- loudness <= -3.496
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- loudness >  -3.496
+|   |   |   |   |   |   |   |--- mode <= 0.500
+|   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |--- mode >  0.500
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- tempo >  120.012
+|   |   |   |   |   |   |--- speechiness <= 0.035
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- speechiness >  0.035
+|   |   |   |   |   |   |   |--- speechiness <= 0.041
+|   |   |   |   |   |   |   |   |--- valence <= 0.578
+|   |   |   |   |   |   |   |   |   |--- speechiness <= 0.039
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |   |--- speechiness >  0.039
+|   |   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- valence >  0.578
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |--- speechiness >  0.041
+|   |   |   |   |   |   |   |   |--- instrumentalness <= 0.001
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- instrumentalness >  0.001
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- acousticness >  0.078
+|   |   |   |   |   |--- danceability <= 0.707
+|   |   |   |   |   |   |--- mode <= 0.500
+|   |   |   |   |   |   |   |--- valence <= 0.669
+|   |   |   |   |   |   |   |   |--- valence <= 0.510
+|   |   |   |   |   |   |   |   |   |--- duration <= 245.933
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |   |--- duration >  245.933
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- valence >  0.510
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |--- valence >  0.669
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- mode >  0.500
+|   |   |   |   |   |   |   |--- key <= 0.500
+|   |   |   |   |   |   |   |   |--- duration <= 219.300
+|   |   |   |   |   |   |   |   |   |--- instrumentalness <= 0.000
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |   |--- instrumentalness >  0.000
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- duration >  219.300
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- key >  0.500
+|   |   |   |   |   |   |   |   |--- duration <= 215.420
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- duration >  215.420
+|   |   |   |   |   |   |   |   |   |--- key <= 4.500
+|   |   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |   |--- key >  4.500
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- danceability >  0.707
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |--- speechiness >  0.058
+|   |   |   |   |--- valence <= 0.222
+|   |   |   |   |   |--- class: 0
+|   |   |   |   |--- valence >  0.222
+|   |   |   |   |   |--- speechiness <= 0.166
+|   |   |   |   |   |   |--- liveness <= 0.104
+|   |   |   |   |   |   |   |--- duration <= 240.480
+|   |   |   |   |   |   |   |   |--- tempo <= 116.749
+|   |   |   |   |   |   |   |   |   |--- liveness <= 0.055
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |   |--- liveness >  0.055
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- tempo >  116.749
+|   |   |   |   |   |   |   |   |   |--- danceability <= 0.604
+|   |   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |   |--- danceability >  0.604
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |--- duration >  240.480
+|   |   |   |   |   |   |   |   |--- speechiness <= 0.074
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- speechiness >  0.074
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- liveness >  0.104
+|   |   |   |   |   |   |   |--- tempo <= 96.774
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- tempo >  96.774
+|   |   |   |   |   |   |   |   |--- liveness <= 0.115
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- liveness >  0.115
+|   |   |   |   |   |   |   |   |   |--- danceability <= 0.578
+|   |   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |   |--- danceability >  0.578
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- speechiness >  0.166
+|   |   |   |   |   |   |--- liveness <= 0.163
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- liveness >  0.163
+|   |   |   |   |   |   |   |--- tempo <= 100.205
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- tempo >  100.205
+|   |   |   |   |   |   |   |   |--- class: 1
+|   |   |--- danceability >  0.748
+|   |   |   |--- valence <= 0.324
+|   |   |   |   |--- class: 0
+|   |   |   |--- valence >  0.324
+|   |   |   |   |--- loudness <= -7.471
+|   |   |   |   |   |--- class: 0
+|   |   |   |   |--- loudness >  -7.471
+|   |   |   |   |   |--- energy <= 0.857
+|   |   |   |   |   |   |--- liveness <= 0.079
+|   |   |   |   |   |   |   |--- tempo <= 119.507
+|   |   |   |   |   |   |   |   |--- key <= 1.000
+|   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- key >  1.000
+|   |   |   |   |   |   |   |   |   |--- tempo <= 87.469
+|   |   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |   |--- tempo >  87.469
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |--- tempo >  119.507
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |--- liveness >  0.079
+|   |   |   |   |   |   |   |--- duration <= 168.700
+|   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |--- duration >  168.700
+|   |   |   |   |   |   |   |   |--- duration <= 217.840
+|   |   |   |   |   |   |   |   |   |--- acousticness <= 0.231
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |   |--- acousticness >  0.231
+|   |   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |--- duration >  217.840
+|   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- energy >  0.857
+|   |   |   |   |   |   |--- class: 0
+|   |--- danceability >  0.796
+|   |   |--- acousticness <= 0.555
+|   |   |   |--- liveness <= 0.713
+|   |   |   |   |--- duration <= 160.092
+|   |   |   |   |   |--- tempo <= 101.993
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |--- tempo >  101.993
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |--- duration >  160.092
+|   |   |   |   |   |--- class: 0
+|   |   |   |--- liveness >  0.713
+|   |   |   |   |--- class: 1
+|   |   |--- acousticness >  0.555
+|   |   |   |--- tempo <= 97.002
+|   |   |   |   |--- class: 1
+|   |   |   |--- tempo >  97.002
+|   |   |   |   |--- class: 1
+|--- tempo >  130.024
+|   |--- duration <= 203.947
+|   |   |--- loudness <= -10.476
+|   |   |   |--- class: 1
+|   |   |--- loudness >  -10.476
+|   |   |   |--- key <= 10.500
+|   |   |   |   |--- class: 0
+|   |   |   |--- key >  10.500
+|   |   |   |   |--- acousticness <= 0.007
+|   |   |   |   |   |--- duration <= 178.027
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- duration >  178.027
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- acousticness >  0.007
+|   |   |   |   |   |--- class: 0
+|   |--- duration >  203.947
+|   |   |--- valence <= 0.803
+|   |   |   |--- speechiness <= 0.413
+|   |   |   |   |--- loudness <= -6.125
+|   |   |   |   |   |--- acousticness <= 0.713
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- acousticness >  0.713
+|   |   |   |   |   |   |--- class: 1
+|   |   |   |   |--- loudness >  -6.125
+|   |   |   |   |   |--- speechiness <= 0.040
+|   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |--- speechiness >  0.040
+|   |   |   |   |   |   |--- speechiness <= 0.226
+|   |   |   |   |   |   |   |--- tempo <= 150.857
+|   |   |   |   |   |   |   |   |--- loudness <= -5.742
+|   |   |   |   |   |   |   |   |   |--- duration <= 223.469
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |   |--- duration >  223.469
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- loudness >  -5.742
+|   |   |   |   |   |   |   |   |   |--- liveness <= 0.364
+|   |   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |   |--- liveness >  0.364
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |--- tempo >  150.857
+|   |   |   |   |   |   |   |   |--- valence <= 0.469
+|   |   |   |   |   |   |   |   |   |--- key <= 6.000
+|   |   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |   |--- key >  6.000
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |   |   |--- valence >  0.469
+|   |   |   |   |   |   |   |   |   |--- valence <= 0.699
+|   |   |   |   |   |   |   |   |   |   |--- class: 0
+|   |   |   |   |   |   |   |   |   |--- valence >  0.699
+|   |   |   |   |   |   |   |   |   |   |--- class: 1
+|   |   |   |   |   |   |--- speechiness >  0.226
+|   |   |   |   |   |   |   |--- class: 0
+|   |   |   |--- speechiness >  0.413
+|   |   |   |   |--- duration <= 265.800
+|   |   |   |   |   |--- class: 1
+|   |   |   |   |--- duration >  265.800
+|   |   |   |   |   |--- class: 0
+|   |   |--- valence >  0.803
+|   |   |   |--- loudness <= -4.094
+|   |   |   |   |--- valence <= 0.883
+|   |   |   |   |   |--- class: 1
+|   |   |   |   |--- valence >  0.883
+|   |   |   |   |   |--- class: 0
+|   |   |   |--- loudness >  -4.094
+|   |   |   |   |--- class: 0
+
+Feature importance：
+  speechiness       0.1377
+  valence           0.1306
+  tempo             0.1267
+  danceability      0.1080
+  acousticness      0.1039
+  duration          0.1018
+  loudness          0.0904
+  liveness          0.0895
+  key               0.0515
+  mode              0.0377
+  instrumentalness  0.0137
+  energy            0.0085
+樹實際使用到的特徵（12 個）：speechiness, valence, tempo, danceability, acousticness, duration, loudness, liveness, key, mode, instrumentalness, energy
+
+圖檔已輸出：
+  figures\trainbal_b_decision_tree.png
+  figures\trainbal_b_confusion_matrix.png
+  figures\trainbal_b_feature_importance.png
+  figures\trainbal_b_depth_vs_score.png
+
+==========================================================================
+(C) 下採樣（訓練 200 筆，class_weight=None）
+==========================================================================
+5-fold Stratified CV 選 max_depth
  max_depth   CV accuracy    CV macro-F1   train acc
          1        0.5300         0.4644      0.5900
          2        0.5400         0.5199      0.6600
@@ -50,12 +448,7 @@ year_label          筆數
          8        0.5450         0.5415      0.9500
          9        0.5300         0.5282      0.9600
         10        0.5300         0.5282      0.9800
-
 選定 max_depth = 5（CV macro-F1 = 0.5509，CV accuracy = 0.5550）
-
-==========================================================================
-步驟 2：以 predict() 評估平衡訓練模型
-==========================================================================
 --------------------------------------------------------------------------
 test data（原始 1:4，n=500，熱門 100）
 --------------------------------------------------------------------------
@@ -82,10 +475,10 @@ Confusion matrix（列=實際, 欄=預測）:
 實際 0 (不熱門)             214       186
 實際 1 (熱門)                 49        51
 
-平衡訓練集 accuracy：0.8250
+訓練集 accuracy：0.8250
 訓練/測試 accuracy 差距：+0.2950
 
-Decision tree 規則（文字版，balanced training data）:
+Decision tree 規則：
 |--- valence <= 0.316
 |   |--- loudness <= -7.092
 |   |   |--- duration <= 203.900
@@ -145,8 +538,7 @@ Decision tree 規則（文字版，balanced training data）:
 |   |   |   |--- liveness >  0.081
 |   |   |   |   |--- class: 1
 
-
-Feature importance（balanced 模型）：
+Feature importance：
   danceability      0.1950
   valence           0.1841
   loudness          0.1146
@@ -159,11 +551,18 @@ Feature importance（balanced 模型）：
   acousticness      0.0493
   mode              0.0000
   instrumentalness  0.0000
-
-樹實際使用到的特徵（10 個）: danceability, valence, loudness, key, energy, liveness, speechiness, duration, tempo, acousticness
+樹實際使用到的特徵（10 個）：danceability, valence, loudness, key, energy, liveness, speechiness, duration, tempo, acousticness
 
 圖檔已輸出：
-  figures\trainbal_confusion_matrix.png
   figures\trainbal_decision_tree.png
-  figures\trainbal_depth_vs_score.png
+  figures\trainbal_confusion_matrix.png
   figures\trainbal_feature_importance.png
+  figures\trainbal_depth_vs_score.png
+
+==========================================================================
+測試結果總表（predict()，同一份 1:4 test data，n=500）
+==========================================================================
+訓練方式                Accuracy  Hit recall    Hit F1  Macro-F1
+(A) 原比例訓練             0.7600      0.0200    0.0323    0.4476
+(B) 類別加權              0.6660      0.2400    0.2233    0.5053
+(C) 下採樣               0.5300      0.5100    0.3027    0.4741
