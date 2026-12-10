@@ -76,6 +76,8 @@ K-means 適合用於探索歌曲的音樂特徵及年度分布變化，但僅依
 
 本研究僅分析年度前 100 名歌曲，未納入歌手知名度、宣傳等外部因素。此外，特徵尺度、極端值及跨年度重複歌曲也可能影響分析結果。
 
+測試集中有 38 筆紀錄（12.67%）的 Spotify ID 也出現在訓練集中，可能影響模型對未見過歌曲的泛化能力評估。
+
 ## Dataset Source 資料來源
 
 [Billboard Year-End Top Songs](https://github.com/Patrick5225/Billboard-Year-End-Top-Songs)
@@ -83,5 +85,14 @@ K-means 適合用於探索歌曲的音樂特徵及年度分布變化，但僅依
 ## Implementation 實作環境
 
 Python, Google Colab, scikit-learn, pandas, NumPy, Matplotlib, Seaborn, and SciPy.
+
+## Experimental Results 實驗結果檔案
+
+`results/` 資料夾包含：
+
+- 15 張實驗圖表（PNG）
+- 19 個實驗數據檔案（CSV）
+
+內容包含資料前處理、模型評估、群集特徵、統計分析及年度趨勢，方便後續比較與報告製作。
 
 使用 Google Colab 開啟 `.ipynb` 檔案，依序執行所有程式碼區塊即可。
