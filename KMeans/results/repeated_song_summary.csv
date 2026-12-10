@@ -1,0 +1,8 @@
+Item,Result
+Total song records,1000.0
+Unique Spotify IDs,904.0
+Missing Spotify IDs,0.0
+Songs appearing in multiple years,95.0
+Shared Spotify IDs,38.0
+Overlapping testing records,38.0
+Testing overlap ratio (%),12.666666666666668
