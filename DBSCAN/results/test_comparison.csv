@@ -1,0 +1,4 @@
+Features,Main cluster records,Main cluster Top 20,Main cluster Top 20 rate,Unassigned test records,Unassigned test rate
+7 features,285,56,19.6%,13,4.3%
+10 features,240,53,22.1%,59,19.7%
+12 features,205,40,19.5%,92,30.7%
