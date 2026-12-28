@@ -1,0 +1,13 @@
+,Missing Count,Data Type,Invalid Count
+acousticness,0,float64,0
+danceability,0,float64,0
+duration,0,float64,0
+energy,0,float64,0
+instrumentalness,0,float64,0
+key,0,int64,0
+liveness,0,float64,0
+loudness,0,float64,N/A
+mode,0,int64,0
+speechiness,0,float64,0
+tempo,0,float64,0
+valence,0,float64,0
