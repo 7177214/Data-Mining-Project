@@ -4,15 +4,15 @@ Billboard 年終 Hot 100（2011-2020）熱門歌曲分類
 Decision Tree Classifier —— 比較原比例訓練、類別加權及下採樣
 
 設計：
-  (A) 原比例訓練：使用全部 500 筆 training data，採用預設類別權重。
-  (B) 類別加權：使用同一批 500 筆資料，設定 class_weight='balanced'。
-  (C) 下採樣：使用下採樣後的 200 筆 training data，各類 100 筆。
+  (A) 原比例訓練：使用全部 700 筆 training data，採用預設類別權重。
+  (B) 類別加權：使用同一批 700 筆資料，設定 class_weight='balanced'。
+  (C) 下採樣：使用下採樣後的 280 筆 training data，各類 140 筆。
   三組都用 predict() 在同一份維持原始 1:4 比例的 test data 上評估。
 
 切分邏輯：
-  1. 1000 筆用 year + label（20 層）分層切成 train 500 / test 500
-  2. C 組只在 train 這一側，每年保留 10 筆熱門、抽 10 筆不熱門（seed=42）
-  3. test 維持 500 筆（熱門 100 / 不熱門 400，1:4），不做任何抽樣
+  1. 1000 筆用 year + label（20 層）分層切成 train 700 / test 300（與實驗一相同）
+  2. C 組只在 train 這一側，每年保留 14 筆熱門、抽 14 筆不熱門（seed=42）
+  3. test 維持 300 筆（熱門 60 / 不熱門 240，1:4），不做任何抽樣
   4. max_depth 只在 training data 內用 5-fold stratified CV 選（macro-F1）
 
 輸出：
@@ -61,7 +61,7 @@ REPORT = HERE / "results_train_bal_test_natural.txt"
 SEED = 42
 YEARS = range(2011, 2021)
 TOP_CUT = 20
-PER_YEAR_PER_CLASS = 10
+PER_YEAR_PER_CLASS = 14
 DEPTHS = list(range(1, 11))
 
 FEATURES = [
@@ -102,9 +102,9 @@ log(f"label=0（rank 21-100）: {int((df['label'] == 0).sum())} 筆")
 log(f"使用特徵（{len(FEATURES)} 個）: {', '.join(FEATURES)}")
 log("")
 
-# ------------------------------------- 2. 先切 train 500 / test 500（維持 1:4）
+# ------------------------------------- 2. 先切 train 700 / test 300（維持 1:4）
 train_full, test_full = train_test_split(
-    df, test_size=0.5, random_state=SEED, stratify=df["strata"]
+    df, test_size=0.3, random_state=SEED, stratify=df["strata"]
 )
 
 # ------------------------- 3. 只在 training data 上做 50:50（對 label=0 下採樣）
