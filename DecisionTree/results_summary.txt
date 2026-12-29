@@ -281,8 +281,17 @@ Feature importance：
   figures\feature_importance.png
   figures\perm_importance_bootstrap.png
   figures\perm_importance_macrof1.png
+  figures\trainbal_a_confusion_matrix.png
+  figures\trainbal_a_decision_tree.png
+  figures\trainbal_a_depth_vs_score.png
+  figures\trainbal_a_feature_importance.png
+  figures\trainbal_b_confusion_matrix.png
+  figures\trainbal_b_decision_tree.png
+  figures\trainbal_b_depth_vs_score.png
+  figures\trainbal_b_feature_importance.png
   figures\trainbal_confusion_matrix.png
   figures\trainbal_decision_tree.png
+  figures\trainbal_depth_vs_score.png
   figures\trainbal_feature_importance.png
 
 ====================================================================

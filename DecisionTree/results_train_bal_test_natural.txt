@@ -269,10 +269,10 @@ Feature importance：
 樹實際使用到的特徵（10 個）：valence, danceability, speechiness, tempo, instrumentalness, energy, acousticness, loudness, liveness, key
 
 圖檔已輸出：
-  figures/trainbal_a_decision_tree.png
-  figures/trainbal_a_confusion_matrix.png
-  figures/trainbal_a_feature_importance.png
-  figures/trainbal_a_depth_vs_score.png
+  figures\trainbal_a_decision_tree.png
+  figures\trainbal_a_confusion_matrix.png
+  figures\trainbal_a_feature_importance.png
+  figures\trainbal_a_depth_vs_score.png
 
 ==========================================================================
 (B) 類別加權（訓練 700 筆，class_weight='balanced'）
@@ -470,10 +470,10 @@ Feature importance：
 樹實際使用到的特徵（10 個）：valence, tempo, speechiness, energy, duration, acousticness, instrumentalness, danceability, loudness, liveness
 
 圖檔已輸出：
-  figures/trainbal_b_decision_tree.png
-  figures/trainbal_b_confusion_matrix.png
-  figures/trainbal_b_feature_importance.png
-  figures/trainbal_b_depth_vs_score.png
+  figures\trainbal_b_decision_tree.png
+  figures\trainbal_b_confusion_matrix.png
+  figures\trainbal_b_feature_importance.png
+  figures\trainbal_b_depth_vs_score.png
 
 ==========================================================================
 (C) 下採樣（訓練 280 筆，class_weight=None）
@@ -548,10 +548,10 @@ Feature importance：
 樹實際使用到的特徵（2 個）：tempo, valence
 
 圖檔已輸出：
-  figures/trainbal_decision_tree.png
-  figures/trainbal_confusion_matrix.png
-  figures/trainbal_feature_importance.png
-  figures/trainbal_depth_vs_score.png
+  figures\trainbal_decision_tree.png
+  figures\trainbal_confusion_matrix.png
+  figures\trainbal_feature_importance.png
+  figures\trainbal_depth_vs_score.png
 
 ==========================================================================
 測試結果總表（predict()，同一份 1:4 test data，n=300）
