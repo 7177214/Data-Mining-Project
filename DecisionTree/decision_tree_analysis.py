@@ -9,8 +9,8 @@ Decision Tree Classifier
   - 特徵：12 個 Spotify 音訊特徵（不含 rank / year / Popularity，避免資料洩漏）
   - 切分：與 DBSCAN 分析一致，以「year + label」共 20 層（每年 × 每類）分層隨機
     切 70/30，random_state=42
-  - 模型選擇：在 training data 內做 5-fold stratified cross-validation，掃 max_depth 1-10，
-    以 macro-F1 選最佳深度（類別 1:4 不平衡，accuracy 會誤導）
+  - 模型選擇：在 training data 內做 5-fold stratified cross-validation，掃 max_depth 1-20，
+    以熱門類（label=1）的 F1 選最佳深度（類別 1:4 不平衡，accuracy 會誤導）
   - 測試：test data 只在最後評估一次
 """
 
@@ -37,7 +37,8 @@ from sklearn.metrics import (  # noqa: E402
     f1_score,
     confusion_matrix,
     ConfusionMatrixDisplay,
-    classification_report,
+    make_scorer,
+    precision_recall_fscore_support,
 )
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -141,28 +142,29 @@ log("")
 
 # ------------------------- 3. 5-fold CV 選擇 max_depth（只用 training data）
 cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
-depths = range(1, 11)
+hit_f1 = make_scorer(f1_score, pos_label=1, zero_division=0)  # 熱門類 F1，沒有猜熱門時記為 0
+depths = range(1, 21)
 cv_rows = []
 
 log("-" * 68)
 log("5-fold Stratified Cross-Validation（training data 內，選 max_depth）")
 log("-" * 68)
-log(f"{'max_depth':>10}{'CV accuracy':>14}{'CV macro-F1':>15}{'train acc':>12}")
+log(f"{'max_depth':>10}{'CV accuracy':>14}{'CV hit F1':>15}{'train acc':>12}")
 for d in depths:
     model = DecisionTreeClassifier(max_depth=d, random_state=SEED)
     acc = cross_val_score(model, X_tr, y_tr, cv=cv, scoring="accuracy")
-    f1m = cross_val_score(model, X_tr, y_tr, cv=cv, scoring="f1_macro")
+    f1h = cross_val_score(model, X_tr, y_tr, cv=cv, scoring=hit_f1)
     model.fit(X_tr, y_tr)
     tr_acc = accuracy_score(y_tr, model.predict(X_tr))
     cv_rows.append({"depth": d, "acc": acc.mean(), "acc_std": acc.std(),
-                    "f1": f1m.mean(), "f1_std": f1m.std(), "train_acc": tr_acc})
-    log(f"{d:>10}{acc.mean():>14.4f}{f1m.mean():>15.4f}{tr_acc:>12.4f}")
+                    "f1": f1h.mean(), "f1_std": f1h.std(), "train_acc": tr_acc})
+    log(f"{d:>10}{acc.mean():>14.4f}{f1h.mean():>15.4f}{tr_acc:>12.4f}")
 
-# 以 macro-F1 選最佳；同分取較淺（較簡單）的樹
+# 以熱門類 F1 選最佳；同分取較淺（較簡單）的樹
 best = max(cv_rows, key=lambda r: (round(r["f1"], 6), -r["depth"]))
 best_depth = best["depth"]
 log("")
-log(f"選定 max_depth = {best_depth}（CV macro-F1 = {best['f1']:.4f}，CV accuracy = {best['acc']:.4f}）")
+log(f"選定 max_depth = {best_depth}（CV 熱門類 F1 = {best['f1']:.4f}，CV accuracy = {best['acc']:.4f}）")
 log("")
 
 # ------------------------------------------------- 4. 用最佳深度重訓並測試
@@ -177,7 +179,6 @@ te_acc = accuracy_score(y_te, y_te_pred)
 prec = precision_score(y_te, y_te_pred, pos_label=1, zero_division=0)
 rec = recall_score(y_te, y_te_pred, pos_label=1, zero_division=0)
 f1 = f1_score(y_te, y_te_pred, pos_label=1, zero_division=0)
-f1m = f1_score(y_te, y_te_pred, average="macro", zero_division=0)
 
 log("=" * 68)
 log("最終模型（max_depth = %d）評估" % best_depth)
@@ -187,13 +188,14 @@ log(f"test accuracy     : {te_acc:.4f}   <- 全部猜 0 的基準線 = {1 - (y_t
 log(f"熱門歌曲 (label=1) precision : {prec:.4f}")
 log(f"熱門歌曲 (label=1) recall    : {rec:.4f}")
 log(f"熱門歌曲 (label=1) F1-score  : {f1:.4f}")
-log(f"macro F1          : {f1m:.4f}")
 log(f"訓練/測試準確率差距 : {tr_acc - te_acc:+.4f}")
 log("")
-log("classification_report（test data）:")
-log(classification_report(y_te, y_te_pred,
-                          target_names=["不熱門 (rank 21-100)", "熱門 (rank 1-20)"],
-                          digits=4, zero_division=0))
+log("各類別表現（test data）：")
+log(f"{'類別':<20}{'precision':>10}{'recall':>10}{'F1':>10}{'筆數':>8}")
+for name, *row in zip(["不熱門 (rank 21-100)", "熱門 (rank 1-20)"],
+                      *precision_recall_fscore_support(y_te, y_te_pred, labels=[0, 1], zero_division=0)):
+    log(f"{name:<20}{row[0]:>10.4f}{row[1]:>10.4f}{row[2]:>10.4f}{int(row[3]):>10}")
+log("")
 log("Confusion matrix（列=實際, 欄=預測）:")
 cm = confusion_matrix(y_te, y_te_pred)
 log(f"{'':>22}{'預測 0':>10}{'預測 1':>10}")
@@ -262,7 +264,7 @@ d_ = [r["depth"] for r in cv_rows]
 ax.errorbar(d_, [r["acc"] for r in cv_rows], yerr=[r["acc_std"] for r in cv_rows],
             marker="o", capsize=3, label="5-fold CV accuracy")
 ax.errorbar(d_, [r["f1"] for r in cv_rows], yerr=[r["f1_std"] for r in cv_rows],
-            marker="s", capsize=3, label="5-fold CV macro-F1")
+            marker="s", capsize=3, label="5-fold CV hit F1")
 ax.plot(d_, [r["train_acc"] for r in cv_rows], marker="^", linestyle="--",
         alpha=0.7, label="training accuracy (overfit check)")
 ax.axvline(best_depth, color="red", linestyle=":", alpha=0.7,
