@@ -1,0 +1,5 @@
+Experiment,Features,Main cluster records,Main cluster Top 20,Main cluster Top 20 rate,Unassigned test records,Unassigned test rate,Test coverage
+Baseline (12 features),12,205,40,0.1951219512195122,92,0.30666666666666664,0.6933333333333334
+A: Without loudness,11,196,40,0.20408163265306123,104,0.3466666666666667,0.6533333333333333
+B: Without energy,11,250,53,0.212,48,0.16,0.84
+C: Without both,10,278,56,0.2014388489208633,21,0.07,0.9299999999999999
